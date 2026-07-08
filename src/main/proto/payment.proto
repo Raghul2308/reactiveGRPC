@@ -1,0 +1,58 @@
+syntax = "proto3";
+
+option java_multiple_files = true;
+package com.pac.grpc;
+import "google/protobuf/empty.proto";
+
+// Define the core Payment object
+message Payment {
+    string id = 1;
+    double amount = 2;
+    string currency = 3;
+    string payment_method = 4; // e.g., "CREDIT_CARD", "BANK_TRANSFER"
+    string status = 5;         // e.g., "PENDING", "COMPLETED", "FAILED"
+}
+
+message UpdatePaymentStatusRequest {
+    string id = 1;
+    string new_status = 2;
+}
+
+
+// Request to create a new payment
+message InitiatePaymentRequest {
+    double amount = 1;
+    string currency = 2;
+    string payment_method = 3;
+}
+
+
+// Request to fetch a payment by its ID
+message GetPaymentRequest {
+    string id = 1;
+}
+
+message BulkInitiatePaymentRequest {
+    repeated InitiatePaymentRequest requests = 1;
+}
+
+
+message BulkPaymentResponse {
+    repeated Payment responses = 1;
+}
+
+// Service definition
+service PaymentService {
+    // Initiates a new payment transaction
+    rpc ProcessPayment(InitiatePaymentRequest) returns (Payment);
+
+    // Retrieves the status of a previous transaction
+    rpc GetPaymentStatus(GetPaymentRequest) returns (Payment);
+
+    rpc GetAllPayments(google.protobuf.Empty) returns (stream Payment);
+
+    rpc UpdatePaymentStatus(UpdatePaymentStatusRequest) returns (Payment);
+
+    rpc BulkProcessPayment(BulkInitiatePaymentRequest) returns (BulkPaymentResponse);
+}
+
