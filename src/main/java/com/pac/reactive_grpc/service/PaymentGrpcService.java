@@ -186,14 +186,8 @@ public class PaymentGrpcService extends PaymentServiceGrpc.PaymentServiceImplBas
                         return paymentModel;
                     }).toList();
 
-            int batchSize = 50;
-            for (int i = 0; i < paymentModels.size(); i++) {
-                entityManager.persist(paymentModels.get(i));
-
-                if (i > 0 && i % batchSize == 0) {
-                    entityManager.flush();
-                    entityManager.clear();
-                }
+            for (com.pac.reactive_grpc.model.PaymentJPA paymentModel : paymentModels) {
+                entityManager.persist(paymentModel);
             }
 
             entityManager.flush();
