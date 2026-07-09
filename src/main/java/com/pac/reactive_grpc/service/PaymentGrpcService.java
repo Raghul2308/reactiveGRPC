@@ -1,5 +1,6 @@
 package com.pac.reactive_grpc.service;
 
+import com.google.protobuf.Empty;
 import com.pac.grpc.*;
 import com.pac.reactive_grpc.repository.PaymentRepository;
 import io.grpc.Status;
@@ -221,4 +222,17 @@ public class PaymentGrpcService extends PaymentServiceGrpc.PaymentServiceImplBas
         }
     }
 
+    @Override
+    public void clearAllPayments(Empty request, StreamObserver<Empty> responseObserver) {
+        paymentRepository.deleteAll()
+                .subscribe(
+                        unused -> {},
+                        error -> responseObserver.onError(Status.INTERNAL.withDescription(error.getMessage()).asRuntimeException()),
+                        () -> {
+                            idCounter.set(1000);
+                            responseObserver.onNext(Empty.getDefaultInstance());
+                            responseObserver.onCompleted();
+                        }
+                );
+    }
 }

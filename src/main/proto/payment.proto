@@ -54,5 +54,7 @@ service PaymentService {
     rpc UpdatePaymentStatus(UpdatePaymentStatusRequest) returns (Payment);
 
     rpc BulkProcessPayment(BulkInitiatePaymentRequest) returns (BulkPaymentResponse);
+
+    rpc ClearAllPayments(google.protobuf.Empty) returns (google.protobuf.Empty);
 }
 

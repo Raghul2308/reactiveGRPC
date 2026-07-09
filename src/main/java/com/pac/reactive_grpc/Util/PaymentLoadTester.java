@@ -1,5 +1,6 @@
 package com.pac.reactive_grpc.Util;
 
+import com.google.protobuf.Empty;
 import com.pac.grpc.BulkInitiatePaymentRequest;
 import com.pac.grpc.BulkPaymentResponse;
 import com.pac.grpc.InitiatePaymentRequest;
@@ -25,8 +26,13 @@ public class PaymentLoadTester {
                 .usePlaintext()
                 .build();
         PaymentServiceGrpc.PaymentServiceStub asyncStub = PaymentServiceGrpc.newStub(channel);
+        PaymentServiceGrpc.PaymentServiceBlockingStub blockingStub = PaymentServiceGrpc.newBlockingStub(channel);
 
         runBulkRequestTest(asyncStub, batchSize, numberOfBatches); // (stub, batchSize, numberOfBatches)
+
+        System.out.println("\nCleaning up test data...");
+        blockingStub.clearAllPayments(Empty.getDefaultInstance());
+        System.out.println("All payment records deleted.");
 
 //        runSingleRequestTest(asyncStub, 1000);
 
