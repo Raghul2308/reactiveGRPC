@@ -10,7 +10,6 @@ import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import net.devh.boot.grpc.server.service.GrpcService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
@@ -23,7 +22,6 @@ import java.util.stream.Collectors;
 @GrpcService
 public class PaymentGrpcService extends PaymentServiceGrpc.PaymentServiceImplBase {
 
-    @Autowired
     private PaymentRepository paymentRepository;
 
     @PersistenceContext
@@ -50,65 +48,6 @@ public class PaymentGrpcService extends PaymentServiceGrpc.PaymentServiceImplBas
                 .description("Total failed background payments")
                 .register(meterRegistry);
     }
-
-    @Override
-    public void getPaymentStatus(GetPaymentRequest request, StreamObserver<com.pac.grpc.Payment> responseObserver) {
-        paymentRepository.findById(request.getId())
-                .map(payment -> com.pac.grpc.Payment.newBuilder()
-                        .setId(payment.getId())
-                        .setAmount(payment.getAmount())
-                        .setCurrency(payment.getCurrency())
-                        .setPaymentMethod(payment.getPaymentMethod())
-                        .setStatus(payment.getStatus())
-                        .build())
-                .subscribe(
-                        responseObserver::onNext,
-                        responseObserver::onError,
-                        responseObserver::onCompleted
-                );
-    }
-
-    @Override
-    public void getAllPayments(com.google.protobuf.Empty request, StreamObserver<com.pac.grpc.Payment> responseObserver) {
-        paymentRepository.findAll()
-                .map(payment -> com.pac.grpc.Payment.newBuilder()
-                        .setId(payment.getId())
-                        .setAmount(payment.getAmount())
-                        .setCurrency(payment.getCurrency())
-                        .setPaymentMethod(payment.getPaymentMethod())
-                        .setStatus(payment.getStatus())
-                        .build())
-                .subscribe(
-                        responseObserver::onNext,
-                        responseObserver::onError,
-                        responseObserver::onCompleted
-                );
-    }
-
-    @Override
-    public void updatePaymentStatus(UpdatePaymentStatusRequest request, StreamObserver<com.pac.grpc.Payment> responseObserver) {
-        paymentRepository.findById(request.getId())
-                .flatMap(existingPayment -> {
-                    existingPayment.setStatus(request.getNewStatus());
-                    return paymentRepository.save(existingPayment);
-                })
-                .map(savedPayment -> com.pac.grpc.Payment.newBuilder()
-                        .setId(savedPayment.getId())
-                        .setAmount(savedPayment.getAmount())
-                        .setCurrency(savedPayment.getCurrency())
-                        .setPaymentMethod(savedPayment.getPaymentMethod())
-                        .setStatus(savedPayment.getStatus())
-                        .build())
-                .switchIfEmpty(Mono.error(io.grpc.Status.NOT_FOUND
-                        .withDescription("Payment not found with ID: " + request.getId())
-                        .asRuntimeException()))
-                .subscribe(
-                        responseObserver::onNext,
-                        responseObserver::onError,
-                        responseObserver::onCompleted
-                );
-    }
-
 
     @Override
     public void processPayment(InitiatePaymentRequest request, StreamObserver<com.pac.grpc.Payment> responseObserver) {
